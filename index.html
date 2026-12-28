@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Consultório</title>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--cor:#1d5c63;--fundo:#eef4f3;--texto:#10262a;--suave:#51676b;--cartao:#fff;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--fundo:#0c181b;--texto:#eaf2f1;--suave:#9fb4b6;--cartao:#15282c;color-scheme:dark}}
@@ -30,7 +30,7 @@ h1{position:relative;font-size:clamp(2.8rem,9vw,6.5rem);line-height:.98;letter-s
 section{max-width:1040px;margin:auto;padding:96px 24px 0}
 h2{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;letter-spacing:-.03em;margin-bottom:32px}
 ul{list-style:none;padding:0}
-li{position:sticky;top:calc(24px + var(--i)*18px);min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:32px;margin-bottom:28px;border-radius:24px;background:var(--cartao);box-shadow:0 -10px 30px #0002}
+li{position:sticky;top:calc(100px + var(--i)*18px);min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:32px;margin-bottom:28px;border-radius:24px;background:var(--cartao);box-shadow:0 -10px 30px #0002}
 li strong{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
 li:nth-child(3n+2){background:var(--cor);color:#fff}
 li:nth-child(3n+2) .s{color:#fffd}
@@ -58,12 +58,27 @@ footer{margin-top:96px;padding-block:32px 100px;font-size:.9rem}
 .galeria figure{flex:0 0 min(82%,640px);scroll-snap-align:start;position:relative}
 .galeria .moldura{aspect-ratio:3/2;border-radius:24px}
 .galeria figcaption{position:absolute;left:16px;bottom:16px;padding:6px 16px;border-radius:99px;background:#000b;color:#fff;font-size:.9rem}
+
+/* display, grid de 12 colunas, vidro, parallax, bento e stagger */
+h1,h2,li strong{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-weight:800}
+h1{font-size:clamp(3rem,11vw,8.5rem);line-height:.92}
+header.w{position:fixed;max-width:none;inset:0 0 auto;padding:14px max(20px,calc(50% - 600px));background:#0006;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.hero{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:end;column-gap:20px;padding-inline:max(24px,calc(50% - 600px));isolation:isolate}
+.hero>h1{grid-column:1/11}.hero>p{grid-column:1/7}.hero>.btn{grid-column:1/-1;justify-self:start}
+.fundo{position:absolute;inset:-15% 0;z-index:-1;background:linear-gradient(#0005,#000a),var(--img,none) center/cover,var(--cor);transform:translateY(var(--y,0px))}
+section{max-width:1248px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:20px;scroll-margin-top:80px}
+section>*{grid-column:1/-1;min-width:0}
+.anim{opacity:0;translate:0 36px;transition:opacity .7s var(--d),translate .7s var(--d)}
+.anim.ver{opacity:1;translate:0 0}
+.equipe figure.anim{opacity:0}.equipe figure.anim.ver{opacity:.4}.equipe figure.anim.ver.ativo{opacity:1}
+@media(max-width:700px){.hero>h1,.hero>p{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <header class="w"><strong id="nome"></strong><a class="btn wa">Agendar</a></header>
 <main class="w">
   <div class="hero">
+    <div class="fundo" aria-hidden="true"></div>
     <div class="orbita" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1 id="titulo"></h1>
     <p class="s" id="resumo"></p>
@@ -157,6 +172,41 @@ $("mapa").src = `https://www.google.com/maps?q=${encodeURIComponent(SITE.enderec
 $("rodape").textContent = `${SITE.nome}. ${SITE.registro}`;
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
   addEventListener("scroll", () => document.querySelector(".orbita").style.setProperty("--g", 20 + scrollY / 5 + "deg"), { passive: true });
+
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calmo) {
+  addEventListener("scroll", () => document.querySelector(".fundo").style.setProperty("--y", Math.min(scrollY, innerHeight) * .12 + "px"), { passive: true });
+  const obs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("ver"); obs.unobserve(e.target); }
+  }));
+  document.querySelectorAll(".equipe figure, .galeria figure").forEach(el => {
+    el.style.setProperty("--d", [...el.parentElement.children].indexOf(el) % 4 * .12 + "s");
+    el.classList.add("anim"); obs.observe(el);
+  });
+}
+/* Paleta da foto: usa a cor saturada predominante, escurecida para o texto branco */
+if (SITE.foto) {
+  document.querySelector(".fundo").style.setProperty("--img", `url("${SITE.foto}")`);
+  const img = new Image();
+  img.onload = () => { try {
+    const c = document.createElement("canvas"); c.width = c.height = 40;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0, 40, 40);
+    const d = x.getImageData(0, 0, 40, 40).data, tons = {};
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = d.slice(i, i + 3);
+      const peso = Math.max(r, g, b) - Math.min(r, g, b);
+      const t = tons[`${r >> 6}${g >> 6}${b >> 6}`] ||= [0, 0, 0, 0];
+      t[0] += r * peso; t[1] += g * peso; t[2] += b * peso; t[3] += peso;
+    }
+    const top = Object.values(tons).sort((a, b) => b[3] - a[3])[0];
+    if (!top || !top[3]) return;
+    let cor = top.slice(0, 3).map(v => v / top[3]);
+    const lum = .3 * cor[0] + .6 * cor[1] + .1 * cor[2];
+    if (lum > 80) cor = cor.map(v => v * 80 / lum);
+    document.documentElement.style.setProperty("--cor", `rgb(${cor.map(Math.round)})`);
+  } catch (e) {} };
+  img.src = SITE.foto;
+}
 </script>
 </body>
 </html>
